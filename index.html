@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Allocation Simulator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="top-bar">
+        <div class="top-bar-inner">
+            <h1 class="brand">Memory Allocation Simulator</h1>
+            <nav class="nav" aria-label="Main navigation">
+                <a href="#dashboard">Dashboard</a>
+                <a href="#configuration">Memory Configuration</a>
+                <a href="#processes">Process Management</a>
+                <a href="#visualization">Memory Visualization</a>
+                <a href="#comparison">Algorithm Comparison</a>
+                <a href="#about">About</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <section id="dashboard" class="panel">
+            <h2>Dashboard</h2>
+            <p class="section-text">Live statistics of the current simulation. All sizes are in KB. Current algorithm: <strong id="currentAlgorithmLabel">First Fit</strong></p>
+            <div id="setupNotice" class="message warning" hidden></div>
+            <div class="stats-grid">
+                <div class="stat-card"><span class="stat-label">Total Memory</span><span class="stat-value" id="statTotal">0 KB</span></div>
+                <div class="stat-card"><span class="stat-label">Allocated Memory</span><span class="stat-value" id="statAllocated">0 KB</span></div>
+                <div class="stat-card"><span class="stat-label">Free Memory</span><span class="stat-value" id="statFree">0 KB</span></div>
+                <div class="stat-card"><span class="stat-label">Allocated Processes</span><span class="stat-value" id="statProcesses">0</span></div>
+                <div class="stat-card"><span class="stat-label">Free Blocks</span><span class="stat-value" id="statFreeBlocks">0</span></div>
+                <div class="stat-card"><span class="stat-label">External Fragmentation</span><span class="stat-value" id="statFragmentation">0 KB</span><span class="stat-note" id="statFragmentationNote">0% of free memory</span></div>
+                <div class="stat-card"><span class="stat-label">Allocation Success Rate</span><span class="stat-value" id="statSuccessRate">N/A</span><span class="stat-note" id="statSuccessNote">No requests yet</span></div>
+            </div>
+            <div class="info-box">
+                <h3>What is external fragmentation?</h3>
+                <p>Free memory is split into several separate pieces (the free space of each block). A new process needs <strong>one single piece</strong> big enough for it. If the total free memory is large but it is scattered in small pieces, a big process still cannot be placed. This wasted, scattered free memory is called external fragmentation.</p>
+                <p>In this simulator it is calculated as: <strong>Free memory &minus; Largest free piece</strong>. If all free memory is one piece, external fragmentation is 0. Unused space inside a block that is already holding a process is not counted as a separate loss; it is simply free space that later processes can use.</p>
+            </div>
+        </section>
+
+        <section id="configuration" class="panel">
+            <h2>Memory Configuration</h2>
+            <p class="section-text">First set the total memory, then divide it into blocks. The sizes of all blocks must add up exactly to the total memory before processes can be allocated.</p>
+            <div class="form-row">
+                <form id="totalMemoryForm" class="inline-form" novalidate>
+                    <label for="totalMemoryInput">Total memory (KB)</label>
+                    <input type="text" id="totalMemoryInput" inputmode="numeric" autocomplete="off" placeholder="e.g. 1700">
+                    <button type="submit" class="btn btn-primary">Set Total Memory</button>
+                </form>
+                <form id="blockForm" class="inline-form" novalidate>
+                    <label for="blockSizeInput">Block size (KB)</label>
+                    <input type="text" id="blockSizeInput" inputmode="numeric" autocomplete="off" placeholder="e.g. 500">
+                    <button type="submit" class="btn btn-primary">Add Block</button>
+                </form>
+            </div>
+            <div id="configMessage" class="message" hidden></div>
+            <div class="summary-row">
+                <span>Total memory: <strong id="configTotal">0 KB</strong></span>
+                <span>Divided into blocks: <strong id="configPartitioned">0 KB</strong></span>
+                <span>Not yet divided: <strong id="configRemaining">0 KB</strong></span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Block</th><th>Size (KB)</th><th>Action</th></tr>
+                    </thead>
+                    <tbody id="blockTableBody"></tbody>
+                </table>
+            </div>
+            <div class="button-row">
+                <button type="button" id="clearConfigButton" class="btn btn-secondary">Clear Configuration</button>
+            </div>
+        </section>
+
+        <section id="processes" class="panel">
+            <h2>Process Management</h2>
+            <p class="section-text">Choose an algorithm, then add process requests. Each request is placed immediately using the chosen algorithm.</p>
+            <div class="form-row">
+                <div class="inline-form">
+                    <label for="algorithmSelect">Algorithm</label>
+                    <select id="algorithmSelect">
+                        <option value="First Fit">First Fit</option>
+                        <option value="Best Fit">Best Fit</option>
+                        <option value="Worst Fit">Worst Fit</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <form id="processForm" class="inline-form" novalidate>
+                    <label for="processIdInput">Process ID</label>
+                    <input type="text" id="processIdInput" autocomplete="off" maxlength="10" placeholder="e.g. P1">
+                    <label for="processSizeInput">Size (KB)</label>
+                    <input type="text" id="processSizeInput" inputmode="numeric" autocomplete="off" placeholder="e.g. 212">
+                    <button type="submit" class="btn btn-primary">Allocate</button>
+                </form>
+            </div>
+            <div id="processMessage" class="message" hidden></div>
+            <div class="form-row">
+                <form id="deallocateForm" class="inline-form" novalidate>
+                    <label for="deallocateSelect">Allocated process</label>
+                    <select id="deallocateSelect"></select>
+                    <button type="submit" class="btn btn-danger">Deallocate</button>
+                </form>
+                <div class="inline-form">
+                    <button type="button" id="resetSimulationButton" class="btn btn-secondary">Reset Simulation</button>
+                </div>
+            </div>
+            <div id="deallocateMessage" class="message" hidden></div>
+            <h3>Process Requests</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Request</th><th>Process ID</th><th>Size (KB)</th><th>Algorithm</th><th>Status</th><th>Details</th></tr>
+                    </thead>
+                    <tbody id="requestTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="visualization" class="panel">
+            <h2>Memory Visualization</h2>
+            <p class="section-text">Each row is one memory block. Click an allocated process to select it for deallocation.</p>
+            <div class="legend">
+                <span><i class="swatch swatch-allocated"></i>Allocated</span>
+                <span><i class="swatch swatch-free"></i>Free</span>
+                <span><i class="swatch swatch-failed"></i>Failed request</span>
+                <span><i class="swatch swatch-selected"></i>Selected</span>
+            </div>
+            <div id="memoryView"></div>
+            <h3>Failed Requests</h3>
+            <div id="failedView" class="failed-list"></div>
+        </section>
+
+        <section id="comparison" class="panel">
+            <h2>Algorithm Comparison</h2>
+            <p class="section-text">The same initial memory blocks and the same sequence of requests and deallocations are replayed separately for each algorithm. Your actual simulation is not changed.</p>
+            <div id="comparisonSummary" class="info-box"></div>
+            <div class="table-wrap">
+                <table id="comparisonTable">
+                    <thead>
+                        <tr><th>Measure</th><th>First Fit</th><th>Best Fit</th><th>Worst Fit</th></tr>
+                    </thead>
+                    <tbody id="comparisonTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="about" class="panel">
+            <h2>About the Project</h2>
+            <p>This is the DSA2-P018 project: a Memory Allocation Simulator built with HTML, CSS and vanilla JavaScript. It shows how an operating system can choose a memory block for a process using three classic algorithms.</p>
+            <ul class="plain-list">
+                <li><strong>First Fit:</strong> uses the first block, from the start, that has enough free space.</li>
+                <li><strong>Best Fit:</strong> uses the block with the smallest free space that is still large enough.</li>
+                <li><strong>Worst Fit:</strong> uses the block with the largest free space, if it is large enough.</li>
+            </ul>
+            <p>Each block is a region of memory. Processes are placed inside a block one after another and the leftover space of the block stays free for later requests. When a process is deallocated, its memory goes back to the free space of its block.</p>
+            <p>Data structures used: an array of block objects, an array of process objects inside each block, and an array of request records.</p>
+        </section>
+    </main>
+
+    <footer class="footer">DSA2-P018 &middot; Memory Allocation Simulator</footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
